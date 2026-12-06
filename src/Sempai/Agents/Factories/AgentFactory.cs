@@ -192,11 +192,7 @@ public class AgentFactory
     {
         var client = new PersistentAgentsClient(
             connector.ResourceUri,
-#if DEBUG
-            new AzureCliCredential());
-#else
-            new AzureKeyCredential(connector.ApiKey));
-#endif
+            new DefaultAzureCredential());
 
         var aiFoundryAgent = await client.Administration
             .CreateAgentAsync(

@@ -32,6 +32,19 @@ To use Sempai in your project, you can reference the NuGet packages directly fro
 dotnet nuget add source https://nuget.pkg.github.com/sofdigital/index.json -n github
 ```
 
+GitHub Packages requires authentication, including for public packages. For a local machine, create a GitHub personal access token (classic) with `read:packages` scope, then configure NuGet credentials:
+
+```bash
+dotnet nuget update source github \
+  --username YOUR_GITHUB_USERNAME \
+  --password YOUR_GITHUB_TOKEN \
+  --store-password-in-clear-text
+```
+
+On Linux and macOS, this stores the token unencrypted in your user NuGet configuration; never commit credentials. CI should authenticate with `GITHUB_TOKEN`, `packages: read` permission, and read access to the packages.
+
+Sempai targets .NET 10. Install the .NET 10 SDK or a newer SDK with the .NET 10 runtime.
+
 Add the following `PackageReference` to your `.csproj` file:
 
 ```xml
@@ -362,8 +375,16 @@ You can customize these files to set up your environment. For example:
 
 ## 📦 NuGet Packages
 
-This project depends on the following NuGet packages:
+This project produces the following NuGet packages:
 
 - `Sempai`
 - `Sempai.Core`
 - `Sempai.Extensions`
+
+### Publishing
+
+After the publishing workflow is merged into `main`, publish a GitHub release with a version tag such as `v0.2.0-preview.1`, or open **Actions > Publish NuGet packages > Run workflow** and enter `0.2.0-preview.1`. Use a new version for each publication. The libraries currently depend on preview SDKs, so a prerelease package version is recommended.
+
+The workflow tests and packs all three libraries, then publishes them to GitHub Packages using `GITHUB_TOKEN`. Package and symbol archives are available as workflow artifacts; symbol archives are not pushed to GitHub's NuGet feed. Newly published packages default to private visibility; change each package's visibility in its settings if public distribution is intended.
+
+The `AzureAIFoundry` provider uses `DefaultAzureCredential` in both Debug and Release builds (for example, Azure CLI login locally, managed identity, or service-principal environment credentials). The identity needs access to the Foundry project. `PersistentAgentsClient` does not support API-key authentication, so this provider does not use `connector.ApiKey`. The `AzureOpenAI` provider retains API-key authentication in Release builds.

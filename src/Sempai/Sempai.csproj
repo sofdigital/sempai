@@ -26,7 +26,7 @@
 
         <!-- Licensing/Docs inside package -->
         <PackageLicenseFile>LICENSE</PackageLicenseFile>
-        <!--<PackageReadmeFile>README.md</PackageReadmeFile>-->
+        <PackageReadmeFile>README.md</PackageReadmeFile>
 
         <!-- Symbols & Source Link -->
         <IncludeSymbols>true</IncludeSymbols>
@@ -39,6 +39,7 @@
 
     <ItemGroup>
         <None Include="../../LICENSE" Pack="true" PackagePath="/" />
+        <None Include="../../README.md" Pack="true" PackagePath="/" />
     </ItemGroup>
 
     <ItemGroup>

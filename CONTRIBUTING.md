@@ -11,6 +11,12 @@ Thank you for considering contributing to this project! We welcome contributions
 5. **Push to your fork** and submit a pull request (PR) to the `main` branch
 6. **Describe your PR**: Provide a clear description of your changes and reference any related issues
 
+## Testing
+
+Run `dotnet test src/sempai.sln --configuration Release`. Tests that call a live AI model are skipped by default; the package publishing workflow runs the remaining tests.
+
+To run the live tests, configure `DefaultAgentConnectors:Basic` for an accessible model using environment variables (for example `DefaultAgentConnectors__Basic__Provider`, `DefaultAgentConnectors__Basic__ApiKey`, `DefaultAgentConnectors__Basic__Model`, and `DefaultAgentConnectors__Basic__ResourceUri`) or an untracked `src/Sempai.Tests/appsettings.Development.json`. Set `SEMPAI_RUN_LIVE_TESTS=1` and run the test command. Live calls may incur charges and require provider-specific credentials and network access.
+
 ## 💡 Best Practices
 
 - Follow the existing code style and conventions

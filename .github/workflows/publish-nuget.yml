@@ -1,0 +1,73 @@
+name: Publish NuGet packages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version (for example, 0.2.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Resolve package version
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            version="$INPUT_VERSION"
+          else
+            version="${GITHUB_REF_NAME#v}"
+          fi
+
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo "Invalid NuGet package version: $version" >&2
+            exit 1
+          fi
+
+          echo "PACKAGE_VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Restore
+        run: dotnet restore src/sempai.sln --configfile NuGet.config
+
+      - name: Test
+        run: dotnet test src/sempai.sln --configuration Release --no-restore
+
+      - name: Pack
+        run: |
+          mkdir -p artifacts
+          dotnet pack src/Sempai.Core/Sempai.Core.csproj --configuration Release --no-restore --output artifacts -p:Version="$PACKAGE_VERSION" -p:PackageVersion="$PACKAGE_VERSION" -p:ContinuousIntegrationBuild=true
+          dotnet pack src/Sempai/Sempai.csproj --configuration Release --no-restore --output artifacts -p:Version="$PACKAGE_VERSION" -p:PackageVersion="$PACKAGE_VERSION" -p:ContinuousIntegrationBuild=true
+          dotnet pack src/Sempai.Extensions/Sempai.Extensions.csproj --configuration Release --no-restore --output artifacts -p:Version="$PACKAGE_VERSION" -p:PackageVersion="$PACKAGE_VERSION" -p:ContinuousIntegrationBuild=true
+
+      - name: Publish to GitHub Packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          dotnet nuget push "artifacts/*.nupkg" --source "https://nuget.pkg.github.com/sofdigital/index.json" --api-key "$GITHUB_TOKEN" --skip-duplicate --no-symbols
+
+      - name: Upload packages and symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages
+          path: artifacts/*
+          if-no-files-found: error
