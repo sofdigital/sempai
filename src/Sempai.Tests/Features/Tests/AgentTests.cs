@@ -14,7 +14,7 @@ namespace Sempai.Tests.Features.Tests;
 
 public class AgentTests(AgentTestsFixture fixture) : IClassFixture<AgentTestsFixture>
 {
-    [Fact]
+    [LiveModelFact]
     public async Task AgentTests_TokenUsageTest()
     {
         fixture.Logger.LogInformation("Starting AgentTests_TokenUsageTest test");
@@ -51,7 +51,7 @@ public class AgentTests(AgentTestsFixture fixture) : IClassFixture<AgentTestsFix
         fixture.Logger.LogInformation("Finished AgentTests_TokenUsageTest test");
     }
 
-    [Fact]
+    [LiveModelFact]
     public async Task AgentTests_TokenUsageStreamTest()
     {
         fixture.Logger.LogInformation("Starting AgentTests_TokenUsageStreamTest test");
@@ -90,7 +90,7 @@ public class AgentTests(AgentTestsFixture fixture) : IClassFixture<AgentTestsFix
         fixture.Logger.LogInformation("Finished AgentTests_TokenUsageStreamTest test");
     }
 
-    [Fact]
+    [LiveModelFact]
     public async Task AgentTests_ConfigurableTest()
     {
         fixture.Logger.LogInformation("Starting AgentTests_ConfigurableTest test");
@@ -124,7 +124,7 @@ public class AgentTests(AgentTestsFixture fixture) : IClassFixture<AgentTestsFix
         fixture.Logger.LogInformation("Finished AgentTests_AgentTimeTest test");
     }
 
-    [Fact]
+    [LiveModelFact]
     public async Task AgentTests_AgentTimeTest()
     {
         fixture.Logger.LogInformation("Starting AgentTests_AgentTimeTest test");
@@ -158,7 +158,7 @@ public class AgentTests(AgentTestsFixture fixture) : IClassFixture<AgentTestsFix
         fixture.Logger.LogInformation("Finished AgentTests_AgentTimeTest test");
     }
 
-    [Fact]
+    [LiveModelFact]
     public async Task AgentTests_ThreadedTest()
     {
         fixture.Logger.LogInformation("Starting AgentTests_AgentTimeTest test");

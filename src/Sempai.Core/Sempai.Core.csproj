@@ -26,8 +26,7 @@
 
         <!-- Licensing/Docs inside package -->
         <PackageLicenseFile>LICENSE</PackageLicenseFile>
-        <!-- You can switch to README.md later if present -->
-        <!--<PackageReadmeFile>README.md</PackageReadmeFile>-->
+        <PackageReadmeFile>README.md</PackageReadmeFile>
 
         <!-- Symbols & Source Link -->
         <IncludeSymbols>true</IncludeSymbols>
@@ -41,6 +40,7 @@
     <ItemGroup>
         <!-- Ensure license and support files are included in the package -->
         <None Include="../../LICENSE" Pack="true" PackagePath="/"/>
+        <None Include="../../README.md" Pack="true" PackagePath="/"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -6,6 +6,7 @@ using FluentAssertions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Sempai.Tests.Features.Fixtures;
+using Sempai.Tests.Utilities;
 using SofDigital.Sempai.Agents;
 using SofDigital.Sempai.Core.Agents;
 using Xunit;
@@ -14,7 +15,7 @@ namespace Sempai.Tests.Features.Tests;
 
 public class AgentWorkflowTests(AgentWorkflowTestsFixture fixture) : IClassFixture<AgentWorkflowTestsFixture>
 {
-    [Fact]
+    [LiveModelFact]
     public async Task AgentWorkflowTests_ConcurrentTest()
     {
         fixture.Logger.LogInformation("Starting AgentWorkflowTests_ConcurrentTest test");
@@ -75,7 +76,7 @@ public class AgentWorkflowTests(AgentWorkflowTestsFixture fixture) : IClassFixtu
         fixture.Logger.LogInformation("Finished AgentWorkflowTests_ConcurrentTest test");
     }
 
-    [Fact]
+    [LiveModelFact]
     public async Task AgentWorkflowTests_GroupChatTest()
     {
         fixture.Logger.LogInformation("Starting AgentWorkflowTests_GroupChatTest test");
@@ -131,7 +132,7 @@ public class AgentWorkflowTests(AgentWorkflowTestsFixture fixture) : IClassFixtu
         fixture.Logger.LogInformation("Finished AgentWorkflowTests_GroupChatTest test");
     }
 
-    [Fact]
+    [LiveModelFact]
     public async Task AgentWorkflowTests_HandoffTest()
     {
         fixture.Logger.LogInformation("Starting AgentWorkflowTests_HandoffTest test");
@@ -192,7 +193,7 @@ public class AgentWorkflowTests(AgentWorkflowTestsFixture fixture) : IClassFixtu
         fixture.Logger.LogInformation("Finished AgentWorkflowTests_HandoffTest test");
     }
 
-    [Fact]
+    [LiveModelFact]
     public async Task AgentWorkflowTests_SequentialTest()
     {
         fixture.Logger.LogInformation("Starting AgentWorkflowTests_SequentialTest test");
