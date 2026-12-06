@@ -387,4 +387,4 @@ After the publishing workflow is merged into `main`, publish a GitHub release wi
 
 The workflow tests and packs all three libraries, then publishes them to GitHub Packages using `GITHUB_TOKEN`. Package and symbol archives are available as workflow artifacts; symbol archives are not pushed to GitHub's NuGet feed. Newly published packages default to private visibility; change each package's visibility in its settings if public distribution is intended.
 
-The `AzureAIFoundry` provider uses `DefaultAzureCredential` in both Debug and Release builds (for example, Azure CLI login locally, managed identity, or service-principal environment credentials). The identity needs access to the Foundry project. `PersistentAgentsClient` does not support API-key authentication, so this provider does not use `connector.ApiKey`. The `AzureOpenAI` provider retains API-key authentication in Release builds.
+The existing `AzureAIFoundry` credential branches are unchanged: Azure CLI in Debug and API key in Release. The current `PersistentAgentsClient` SDK rejects `AzureKeyCredential`, so Release compilation and publishing remain blocked until this SDK/credential mismatch is resolved.
