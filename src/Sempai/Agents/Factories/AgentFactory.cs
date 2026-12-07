@@ -195,7 +195,7 @@ public class AgentFactory
 #if DEBUG
             new AzureCliCredential());
 #else
-            new AzureKeyCredential(connector.ApiKey));
+            new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned));
 #endif
 
         var aiFoundryAgent = await client.Administration
@@ -289,6 +289,7 @@ public class AgentFactory
 #else
             new AzureKeyCredential(connector.ApiKey));
 #endif
+        
         var chatClient = client.GetChatClient(connector.Model);
 
         var agentRunOptions = new ChatClientAgentRunOptions(new ChatOptions
