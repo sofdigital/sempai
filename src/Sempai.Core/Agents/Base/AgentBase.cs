@@ -44,7 +44,7 @@ public abstract class AgentBase
     public AgentConnector? AgentConnector { get; set; }
 
     /// <inheritdoc />
-    public AgentThread? AgentThread { get; set; }
+    public AgentSession? AgentSession { get; set; }
 
     /// <inheritdoc />
     public ChatClientAgent? ChatClientAgent { get; set; }
@@ -86,12 +86,12 @@ public abstract class AgentBase
     }
 
     /// <inheritdoc />
-    public virtual AgentThread DeserializeThread(JsonElement serializedThread,
+    public virtual async Task<AgentSession> DeserializeSession(JsonElement serializedThread,
         JsonSerializerOptions? jsonSerializerOptions = null)
     {
         return ChatClientAgent == null
             ? throw new InvalidOperationException("ChatClientAgent is not configured.")
-            : ChatClientAgent.DeserializeThread(serializedThread, jsonSerializerOptions);
+            : await ChatClientAgent.DeserializeSessionAsync(serializedThread, jsonSerializerOptions);
     }
 
     /// <inheritdoc />
@@ -105,37 +105,37 @@ public abstract class AgentBase
     }
 
     /// <inheritdoc />
-    public virtual AgentThread GetNewThread()
+    public virtual async Task<AgentSession> GetNewSession()
     {
         return ChatClientAgent == null
             ? throw new InvalidOperationException("ChatClientAgent is not configured.")
-            : ChatClientAgent.GetNewThread();
+            : await ChatClientAgent.CreateSessionAsync();
     }
 
     /// <inheritdoc />
     public abstract IEnumerable<AITool>? GetTools();
 
     /// <inheritdoc />
-    public void Initialize(ChatClientAgent agent, ChatClientAgentRunOptions? options)
+    public async Task Initialize(ChatClientAgent agent, ChatClientAgentRunOptions? options)
     {
         ChatClientAgent = agent;
         AgentRunOptions = options!;
 
-        if (AgentConfiguration is { Threaded: true }) AgentThread = GetNewThread();
+        if (AgentConfiguration is { Threaded: true }) AgentSession = await GetNewSession();
     }
 
     /// <inheritdoc />
-    public virtual async Task<AgentRunResponse> RunAsync(
-        AgentThread? thread = null,
+    public virtual async Task<AgentResponse> RunAsync(
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         if (ChatClientAgent == null) throw new InvalidOperationException("ChatClientAgent is not configured.");
 
-        var runThread = thread ?? AgentThread;
+        var runSession = session ?? AgentSession;
         var runOptions = options ?? AgentRunOptions;
 
-        var response = await ChatClientAgent.RunAsync(runThread, runOptions, cancellationToken);
+        var response = await ChatClientAgent.RunAsync(runSession, runOptions, cancellationToken);
 
         OnTokenUsageAvailable(response.Usage);
 
@@ -143,18 +143,18 @@ public abstract class AgentBase
     }
 
     /// <inheritdoc />
-    public virtual async Task<AgentRunResponse> RunAsync(
+    public virtual async Task<AgentResponse> RunAsync(
         string message,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         if (ChatClientAgent == null) throw new InvalidOperationException("ChatClientAgent is not configured.");
 
-        var runThread = thread ?? AgentThread;
+        var runSession = session ?? AgentSession;
         var runOptions = options ?? AgentRunOptions;
 
-        var response = await ChatClientAgent.RunAsync(message, runThread, runOptions, cancellationToken);
+        var response = await ChatClientAgent.RunAsync(message, runSession, runOptions, cancellationToken);
 
         OnTokenUsageAvailable(response.Usage);
 
@@ -162,181 +162,181 @@ public abstract class AgentBase
     }
 
     /// <inheritdoc />
-    public virtual async Task<AgentRunResponse> RunAsync(
+    public virtual async Task<AgentResponse> RunAsync(
         ChatMessage message,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         if (ChatClientAgent == null) throw new InvalidOperationException("ChatClientAgent is not configured.");
 
         var runOptions = options ?? AgentRunOptions;
-        var runThread = thread ?? AgentThread;
+        var runSession = session ?? AgentSession;
 
-        var response = await ChatClientAgent.RunAsync(message, runThread, runOptions, cancellationToken);
+        var response = await ChatClientAgent.RunAsync(message, runSession, runOptions, cancellationToken);
 
         return await RunWithUsageAsync(response);
     }
 
     /// <inheritdoc />
-    public virtual async Task<AgentRunResponse> RunAsync(
+    public virtual async Task<AgentResponse> RunAsync(
         IEnumerable<ChatMessage> messages,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         if (ChatClientAgent == null) throw new InvalidOperationException("ChatClientAgent is not configured.");
 
-        var runThread = thread ?? AgentThread;
+        var runSession = session ?? AgentSession;
         var runOptions = options ?? AgentRunOptions;
 
-        var response = await ChatClientAgent.RunAsync(messages, runThread, runOptions, cancellationToken);
+        var response = await ChatClientAgent.RunAsync(messages, runSession, runOptions, cancellationToken);
 
         return await RunWithUsageAsync(response);
     }
 
     /// <inheritdoc />
-    public virtual async Task<AgentRunResponse<T>> RunAsync<T>(
-        AgentThread? thread = null,
+    public virtual async Task<AgentResponse<T>> RunAsync<T>(
+        AgentSession? session = null,
         JsonSerializerOptions? serializerOptions = null,
         AgentRunOptions? options = null,
-        bool? useJsonSchemaResponseFormat = null,
         CancellationToken cancellationToken = default)
     {
         if (ChatClientAgent == null) throw new InvalidOperationException("ChatClientAgent is not configured.");
 
-        var runThread = thread ?? AgentThread;
+        var runSession = session ?? AgentSession;
         var runOptions = options ?? AgentRunOptions;
 
-        var response = await ChatClientAgent.RunAsync<T>(runThread, serializerOptions, runOptions,
-            useJsonSchemaResponseFormat, CancellationToken.None);
+        var response = await ChatClientAgent.RunAsync<T>
+        (runSession, serializerOptions, runOptions, cancellationToken);
 
         return await RunWithUsageAsync(response);
     }
-
+    
     /// <inheritdoc />
-    public virtual async Task<AgentRunResponse<T>> RunAsync<T>(
+    public virtual async Task<AgentResponse<T>> RunAsync<T>(
         string message,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         JsonSerializerOptions? serializerOptions = null,
         AgentRunOptions? options = null,
-        bool? useJsonSchemaResponseFormat = null,
         CancellationToken cancellationToken = default)
     {
         if (ChatClientAgent == null) throw new InvalidOperationException("ChatClientAgent is not configured.");
 
-        var runThread = thread ?? AgentThread;
+        var runSession = session ?? AgentSession;
         var runOptions = options ?? AgentRunOptions;
 
-        var response = await ChatClientAgent.RunAsync<T>(message, runThread, serializerOptions,
-            runOptions, useJsonSchemaResponseFormat, cancellationToken);
+        var response = await ChatClientAgent.RunAsync<T>
+        (message, runSession, serializerOptions, runOptions, cancellationToken);
 
         return await RunWithUsageAsync(response);
     }
 
     /// <inheritdoc />
-    public virtual async Task<AgentRunResponse<T>> RunAsync<T>(
+    public virtual async Task<AgentResponse<T>> RunAsync<T>(
         ChatMessage message,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         JsonSerializerOptions? serializerOptions = null,
         AgentRunOptions? options = null,
-        bool? useJsonSchemaResponseFormat = null,
         CancellationToken cancellationToken = default)
     {
         if (ChatClientAgent == null) throw new InvalidOperationException("ChatClientAgent is not configured.");
 
-        var runThread = thread ?? AgentThread;
+        var runSession = session ?? AgentSession;
         var runOptions = options ?? AgentRunOptions;
 
-        var response = await ChatClientAgent.RunAsync<T>(message, runThread, serializerOptions,
-            runOptions, useJsonSchemaResponseFormat, cancellationToken);
+        var response = await ChatClientAgent.RunAsync<T>
+        (message, runSession, serializerOptions, runOptions, cancellationToken);
 
         return await RunWithUsageAsync(response);
     }
 
     /// <inheritdoc />
-    public virtual async Task<AgentRunResponse<T>> RunAsync<T>(
+    public virtual async Task<AgentResponse<T>> RunAsync<T>(
         IEnumerable<ChatMessage> messages,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         JsonSerializerOptions? serializerOptions = null,
         AgentRunOptions? options = null,
-        bool? useJsonSchemaResponseFormat = null,
         CancellationToken cancellationToken = default)
     {
         if (ChatClientAgent == null) throw new InvalidOperationException("ChatClientAgent is not configured.");
 
-        var runThread = thread ?? AgentThread;
+        var runSession = session ?? AgentSession;
         var runOptions = options ?? AgentRunOptions;
 
-        var response = await ChatClientAgent.RunAsync<T>(messages, runThread, serializerOptions,
-            runOptions, useJsonSchemaResponseFormat, cancellationToken);
+        var response = await ChatClientAgent.RunAsync<T>
+        (messages, runSession, serializerOptions, runOptions, cancellationToken);
 
         return await RunWithUsageAsync(response);
     }
 
     /// <inheritdoc />
-    public virtual IAsyncEnumerable<AgentRunResponseUpdate> RunStreamingAsync(
-        AgentThread? thread = null,
+    public virtual IAsyncEnumerable<AgentResponseUpdate> RunStreamingAsync(
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         if (ChatClientAgent == null) throw new InvalidOperationException("ChatClientAgent is not configured.");
 
-        var runThread = thread ?? AgentThread;
+        var runSession = session ?? AgentSession;
         var runOptions = options ?? AgentRunOptions;
 
-        var stream = ChatClientAgent.RunStreamingAsync(runThread, runOptions, cancellationToken);
+        var stream = ChatClientAgent
+            .RunStreamingAsync(runSession, runOptions, cancellationToken);
 
         return RunStreamingWithUsageAsync(stream, cancellationToken);
     }
 
     /// <inheritdoc />
-    public virtual IAsyncEnumerable<AgentRunResponseUpdate> RunStreamingAsync(
+    public virtual IAsyncEnumerable<AgentResponseUpdate> RunStreamingAsync(
         string message,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         if (ChatClientAgent == null) throw new InvalidOperationException("ChatClientAgent is not configured.");
 
-        var runThread = thread ?? AgentThread;
+        var runSession = session ?? AgentSession;
         var runOptions = options ?? AgentRunOptions;
 
-        var stream = ChatClientAgent.RunStreamingAsync(message, runThread, runOptions, cancellationToken);
+        var stream = ChatClientAgent.RunStreamingAsync
+            (message, runSession, runOptions, cancellationToken);
 
         return RunStreamingWithUsageAsync(stream, cancellationToken);
     }
 
     /// <inheritdoc />
-    public virtual IAsyncEnumerable<AgentRunResponseUpdate> RunStreamingAsync(
+    public virtual IAsyncEnumerable<AgentResponseUpdate> RunStreamingAsync(
         ChatMessage message,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         if (ChatClientAgent == null) throw new InvalidOperationException("ChatClientAgent is not configured.");
 
-        var runThread = thread ?? AgentThread;
+        var runSession = session ?? AgentSession;
         var runOptions = options ?? AgentRunOptions;
 
-        var stream = ChatClientAgent.RunStreamingAsync(message, runThread, runOptions, cancellationToken);
+        var stream = ChatClientAgent.RunStreamingAsync
+            (message, runSession, runOptions, cancellationToken);
 
         return RunStreamingWithUsageAsync(stream, cancellationToken);
     }
 
     /// <inheritdoc />
-    public virtual IAsyncEnumerable<AgentRunResponseUpdate> RunStreamingAsync(
+    public virtual IAsyncEnumerable<AgentResponseUpdate> RunStreamingAsync(
         IEnumerable<ChatMessage> messages,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         if (ChatClientAgent == null) throw new InvalidOperationException("ChatClientAgent is not configured.");
 
-        var runThread = thread ?? AgentThread;
+        var runSession = session ?? AgentSession;
         var runOptions = options ?? AgentRunOptions;
 
-        var stream = ChatClientAgent.RunStreamingAsync(messages, runThread, runOptions, cancellationToken);
+        var stream = ChatClientAgent.RunStreamingAsync
+            (messages, runSession, runOptions, cancellationToken);
 
         return RunStreamingWithUsageAsync(stream, cancellationToken);
     }
@@ -376,11 +376,11 @@ public abstract class AgentBase
         OnTokenUsageUpdated?.Invoke(usage);
     }
 
-    private async IAsyncEnumerable<AgentRunResponseUpdate> RunStreamingWithUsageAsync(
-        IAsyncEnumerable<AgentRunResponseUpdate> stream,
+    private async IAsyncEnumerable<AgentResponseUpdate> RunStreamingWithUsageAsync(
+        IAsyncEnumerable<AgentResponseUpdate> stream,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var updates = new List<AgentRunResponseUpdate>();
+        var updates = new List<AgentResponseUpdate>();
 
         await foreach (var update in stream.WithCancellation(cancellationToken).ConfigureAwait(false))
         {
@@ -391,7 +391,7 @@ public abstract class AgentBase
         if (updates.Count <= 0) yield break;
 
         var response = await ToAsyncEnumerable(updates)
-            .ToAgentRunResponseAsync(cancellationToken)
+            .ToAgentResponseAsync(cancellationToken)
             .ConfigureAwait(false);
 
         OnTokenUsageAvailable(response.Usage);
@@ -404,9 +404,9 @@ public abstract class AgentBase
     ///     The agent response containing the token usage data to be tracked.
     /// </param>
     /// <returns>
-    ///     A task that represents the asynchronous operation, returning the original <see cref="AgentRunResponse" />.
+    ///     A task that represents the asynchronous operation, returning the original <see cref="AgentResponse" />.
     /// </returns>
-    private Task<AgentRunResponse> RunWithUsageAsync(AgentRunResponse response)
+    private Task<AgentResponse> RunWithUsageAsync(AgentResponse response)
     {
         OnTokenUsageAvailable(response.Usage);
 
@@ -421,9 +421,9 @@ public abstract class AgentBase
     /// <param name="response">The response to be processed and returned.</param>
     /// <returns>
     ///     A task representing the asynchronous operation, with the resulting
-    ///     <see cref="AgentRunResponse{T}" /> containing the processed response.
+    ///     <see cref="AgentResponse{T}" /> containing the processed response.
     /// </returns>
-    private Task<AgentRunResponse<T>> RunWithUsageAsync<T>(AgentRunResponse<T> response)
+    private Task<AgentResponse<T>> RunWithUsageAsync<T>(AgentResponse<T> response)
     {
         OnTokenUsageAvailable(response.Usage);
 

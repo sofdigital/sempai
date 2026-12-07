@@ -14,7 +14,7 @@ namespace SofDigital.Sempai.Core.Agents;
 ///     leveraging the functionalities provided by the parent
 ///     AgentWorkflowBuilder.GroupChatManager class.
 /// </summary>
-public abstract class AgentGroupChatManager : AgentWorkflowBuilder.RoundRobinGroupChatManager
+public abstract class AgentGroupChatManager : RoundRobinGroupChatManager
 {
     /// <summary>
     ///     Represents the management functionality for group chat interactions

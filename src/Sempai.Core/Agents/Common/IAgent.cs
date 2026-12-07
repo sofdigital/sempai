@@ -37,7 +37,7 @@ public interface IAgent
     /// <summary>
     ///     Gets or sets the message thread associated with the agent's execution.
     /// </summary>
-    AgentThread? AgentThread { get; set; }
+    AgentSession? AgentSession { get; set; }
 
     /// <summary>
     ///     Gets or sets the underlying configured <see cref="ChatClientAgent" /> used to execute runs. Must be
@@ -101,15 +101,16 @@ public interface IAgent
     void Connect(AgentConnector connector);
 
     /// <summary>
-    ///     Reconstructs an <see cref="AgentThread" /> from serialized JSON.
+    ///     Reconstructs an <see cref="Microsoft.Agents.AI.AgentSession" /> from serialized JSON.
     /// </summary>
     /// <param name="serializedThread">The JSON element representing the thread.</param>
     /// <param name="jsonSerializerOptions">Optional serializer customization.</param>
-    /// <returns>The deserialized <see cref="AgentThread" /> instance.</returns>
+    /// <returns>The deserialized <see cref="Microsoft.Agents.AI.AgentSession" /> instance.</returns>
     /// <exception cref="InvalidOperationException">
     ///     Thrown when <see cref="ChatClientAgent" /> is not configured.
     /// </exception>
-    AgentThread DeserializeThread(JsonElement serializedThread, JsonSerializerOptions? jsonSerializerOptions = null);
+    Task<AgentSession> DeserializeSession(JsonElement serializedThread, 
+        JsonSerializerOptions? jsonSerializerOptions = null);
 
     /// <summary>
     ///     Returns an <see cref="AIFunction" /> representation of the agent, allowing it to be used as a tool
@@ -122,13 +123,13 @@ public interface IAgent
     AIFunction? GetAsAgentTool();
 
     /// <summary>
-    ///     Creates a new <see cref="AgentThread" /> for maintaining conversational or task state.
+    ///     Creates a new <see cref="Microsoft.Agents.AI.AgentSession" /> for maintaining conversational or task state.
     /// </summary>
-    /// <returns>A newly created <see cref="AgentThread" />.</returns>
+    /// <returns>A newly created <see cref="Microsoft.Agents.AI.AgentSession" />.</returns>
     /// <exception cref="InvalidOperationException">
     ///     Thrown when <see cref="ChatClientAgent" /> is not configured.
     /// </exception>
-    AgentThread GetNewThread();
+    Task<AgentSession> GetNewSession();
 
     /// <summary>
     ///     Returns the concrete tools (capabilities) this agent exposes in addition to global or shared tools.
@@ -144,21 +145,21 @@ public interface IAgent
     ///     Optional configuration settings that control the agent's initialization behavior.
     ///     If null, default options are used.
     /// </param>
-    void Initialize(ChatClientAgent agent, ChatClientAgentRunOptions? options);
+    Task Initialize(ChatClientAgent agent, ChatClientAgentRunOptions? options);
 
     /// <summary>
-    ///     Executes the agent using an existing or new thread without adding additional messages
+    ///     Executes the agent using an existing or new session without adding additional messages
     ///     (continue scenario).
     /// </summary>
-    /// <param name="thread">Optional existing thread; if null the underlying agent may start a new context.</param>
+    /// <param name="session">Optional existing session; if null the underlying agent may start a new context.</param>
     /// <param name="options">Optional run overrides; if null <see cref="AgentRunOptions" /> is used.</param>
     /// <param name="cancellationToken">Token to observe cancellation.</param>
-    /// <returns>The final <see cref="AgentRunResponse" />.</returns>
+    /// <returns>The final <see cref="AgentResponse" />.</returns>
     /// <exception cref="InvalidOperationException">
     ///     Thrown when <see cref="ChatClientAgent" /> is not configured.
     /// </exception>
-    Task<AgentRunResponse> RunAsync(
-        AgentThread? thread = null,
+    Task<AgentResponse> RunAsync(
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default);
 
@@ -166,16 +167,16 @@ public interface IAgent
     ///     Executes the agent with a single string message (e.g., user prompt) and optional thread/context.
     /// </summary>
     /// <param name="message">The textual message to append and process.</param>
-    /// <param name="thread">Optional existing thread context.</param>
+    /// <param name="session">Optional existing session; if null the underlying agent may start a new context.</param>
     /// <param name="options">Optional run overrides; if null <see cref="AgentRunOptions" /> is used.</param>
     /// <param name="cancellationToken">Token to observe cancellation.</param>
-    /// <returns>The final <see cref="AgentRunResponse" />.</returns>
+    /// <returns>The final <see cref="AgentResponse" />.</returns>
     /// <exception cref="InvalidOperationException">
     ///     Thrown when <see cref="ChatClientAgent" /> is not configured.
     /// </exception>
-    Task<AgentRunResponse> RunAsync(
+    Task<AgentResponse> RunAsync(
         string message,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default);
 
@@ -184,16 +185,16 @@ public interface IAgent
     ///     metadata, etc.).
     /// </summary>
     /// <param name="message">The structured chat message to process.</param>
-    /// <param name="thread">Optional existing thread context.</param>
+    /// <param name="session">Optional existing session; if null the underlying agent may start a new context.</param>
     /// <param name="options">Optional run overrides; if null <see cref="AgentRunOptions" /> is used.</param>
     /// <param name="cancellationToken">Token to observe cancellation.</param>
-    /// <returns>The final <see cref="AgentRunResponse" />.</returns>
+    /// <returns>The final <see cref="AgentResponse" />.</returns>
     /// <exception cref="InvalidOperationException">
     ///     Thrown when <see cref="ChatClientAgent" /> is not configured.
     /// </exception>
-    Task<AgentRunResponse> RunAsync(
+    Task<AgentResponse> RunAsync(
         ChatMessage message,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default);
 
@@ -201,16 +202,16 @@ public interface IAgent
     ///     Executes the agent with a batch (ordered collection) of chat messages.
     /// </summary>
     /// <param name="messages">The collection of messages appended to the thread.</param>
-    /// <param name="thread">Optional existing thread context.</param>
+    /// <param name="session">Optional existing session; if null the underlying agent may start a new context.</param>
     /// <param name="options">Optional run overrides; if null <see cref="AgentRunOptions" /> is used.</param>
     /// <param name="cancellationToken">Token to observe cancellation.</param>
-    /// <returns>The final <see cref="AgentRunResponse" />.</returns>
+    /// <returns>The final <see cref="AgentResponse" />.</returns>
     /// <exception cref="InvalidOperationException">
     ///     Thrown when <see cref="ChatClientAgent" /> is not configured.
     /// </exception>
-    Task<AgentRunResponse> RunAsync(
+    Task<AgentResponse> RunAsync(
         IEnumerable<ChatMessage> messages,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default);
 
@@ -219,39 +220,35 @@ public interface IAgent
     ///     run options.
     /// </summary>
     /// <typeparam name="T">The type to which the agent's response will be deserialized.</typeparam>
-    /// <param name="thread">Optional existing thread context; if null, a new context may be started.</param>
+    /// <param name="session">Optional existing session; if null the underlying agent may start a new context.</param>
     /// <param name="serializerOptions">Optional JSON serializer settings for response deserialization.</param>
     /// <param name="options">Optional run overrides; if null, <see cref="AgentRunOptions" /> is used.</param>
-    /// <param name="useJsonSchemaResponseFormat">If true, enforces JSON schema response formatting.</param>
     /// <param name="cancellationToken">Token to observe cancellation.</param>
-    /// <returns>The final <see cref="ChatClientAgentRunResponse{T}" /> containing the deserialized result.</returns>
+    /// <returns>The final <see cref="AgentResponse{T}" /> containing the deserialized result.</returns>
     /// <exception cref="InvalidOperationException">Thrown when <see cref="ChatClientAgent" /> is not configured.</exception>
-    Task<AgentRunResponse<T>> RunAsync<T>(
-        AgentThread? thread = null,
+    Task<AgentResponse<T>> RunAsync<T>(
+        AgentSession? session = null,
         JsonSerializerOptions? serializerOptions = null,
         AgentRunOptions? options = null,
-        bool? useJsonSchemaResponseFormat = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Executes the agent with a strongly-typed response, using a string message and optional thread, serialization, and
+    ///     Executes the agent with a strongly-typed response, using a string message and optional session, serialization, and
     ///     run options.
     /// </summary>
     /// <typeparam name="T">The type to which the agent's response will be deserialized.</typeparam>
     /// <param name="message">The textual message to process.</param>
-    /// <param name="thread">Optional existing thread context.</param>
+    /// <param name="session">Optional existing session; if null the underlying agent may start a new context.</param>
     /// <param name="serializerOptions">Optional JSON serializer settings for response deserialization.</param>
     /// <param name="options">Optional run overrides; if null, <see cref="AgentRunOptions" /> is used.</param>
-    /// <param name="useJsonSchemaResponseFormat">If true, enforces JSON schema response formatting.</param>
     /// <param name="cancellationToken">Token to observe cancellation.</param>
-    /// <returns>The final <see cref="ChatClientAgentRunResponse{T}" /> containing the deserialized result.</returns>
+    /// <returns>The final <see cref="AgentResponse{T}" /> containing the deserialized result.</returns>
     /// <exception cref="InvalidOperationException">Thrown when <see cref="ChatClientAgent" /> is not configured.</exception>
-    Task<AgentRunResponse<T>> RunAsync<T>(
+    Task<AgentResponse<T>> RunAsync<T>(
         string message,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         JsonSerializerOptions? serializerOptions = null,
         AgentRunOptions? options = null,
-        bool? useJsonSchemaResponseFormat = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -260,19 +257,17 @@ public interface IAgent
     /// </summary>
     /// <typeparam name="T">The type to which the agent's response will be deserialized.</typeparam>
     /// <param name="message">The structured chat message to process.</param>
-    /// <param name="thread">Optional existing thread context.</param>
+    /// <param name="session">Optional existing session; if null the underlying agent may start a new context.</param>
     /// <param name="serializerOptions">Optional JSON serializer settings for response deserialization.</param>
     /// <param name="options">Optional run overrides; if null, <see cref="AgentRunOptions" /> is used.</param>
-    /// <param name="useJsonSchemaResponseFormat">If true, enforces JSON schema response formatting.</param>
     /// <param name="cancellationToken">Token to observe cancellation.</param>
-    /// <returns>The final <see cref="ChatClientAgentRunResponse{T}" /> containing the deserialized result.</returns>
+    /// <returns>The final <see cref="AgentResponse{T}" /> containing the deserialized result.</returns>
     /// <exception cref="InvalidOperationException">Thrown when <see cref="ChatClientAgent" /> is not configured.</exception>
-    Task<AgentRunResponse<T>> RunAsync<T>(
+    Task<AgentResponse<T>> RunAsync<T>(
         ChatMessage message,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         JsonSerializerOptions? serializerOptions = null,
         AgentRunOptions? options = null,
-        bool? useJsonSchemaResponseFormat = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -281,33 +276,31 @@ public interface IAgent
     /// </summary>
     /// <typeparam name="T">The type to which the agent's response will be deserialized.</typeparam>
     /// <param name="messages">The collection of messages to process.</param>
-    /// <param name="thread">Optional existing thread context.</param>
+    /// <param name="session">Optional existing session; if null the underlying agent may start a new context.</param>
     /// <param name="serializerOptions">Optional JSON serializer settings for response deserialization.</param>
     /// <param name="options">Optional run overrides; if null, <see cref="AgentRunOptions" /> is used.</param>
-    /// <param name="useJsonSchemaResponseFormat">If true, enforces JSON schema response formatting.</param>
     /// <param name="cancellationToken">Token to observe cancellation.</param>
-    /// <returns>The final <see cref="ChatClientAgentRunResponse{T}" /> containing the deserialized result.</returns>
+    /// <returns>The final <see cref="AgentResponse{T}" /> containing the deserialized result.</returns>
     /// <exception cref="InvalidOperationException">Thrown when <see cref="ChatClientAgent" /> is not configured.</exception>
-    Task<AgentRunResponse<T>> RunAsync<T>(
+    Task<AgentResponse<T>> RunAsync<T>(
         IEnumerable<ChatMessage> messages,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         JsonSerializerOptions? serializerOptions = null,
         AgentRunOptions? options = null,
-        bool? useJsonSchemaResponseFormat = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Executes the agent in streaming mode with an existing or new thread.
+    ///     Executes the agent in streaming mode with an existing or new session.
     /// </summary>
-    /// <param name="thread">Optional existing thread context.</param>
+    /// <param name="session">Optional existing session; if null the underlying agent may start a new context.</param>
     /// <param name="options">Optional run overrides; if null <see cref="AgentRunOptions" /> is used.</param>
     /// <param name="cancellationToken">Token to observe cancellation.</param>
-    /// <returns>An async sequence of <see cref="AgentRunResponseUpdate" /> items.</returns>
+    /// <returns>An async sequence of <see cref="AgentResponseUpdate" /> items.</returns>
     /// <exception cref="InvalidOperationException">
     ///     Thrown when <see cref="ChatClientAgent" /> is not configured.
     /// </exception>
-    IAsyncEnumerable<AgentRunResponseUpdate> RunStreamingAsync(
-        AgentThread? thread = null,
+    IAsyncEnumerable<AgentResponseUpdate> RunStreamingAsync(
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default);
 
@@ -315,16 +308,16 @@ public interface IAgent
     ///     Executes the agent in streaming mode with a single raw string message.
     /// </summary>
     /// <param name="message">The textual message to process.</param>
-    /// <param name="thread">Optional existing thread context.</param>
+    /// <param name="session">Optional existing session; if null the underlying agent may start a new context.</param>
     /// <param name="options">Optional run overrides; if null <see cref="AgentRunOptions" /> is used.</param>
     /// <param name="cancellationToken">Token to observe cancellation.</param>
-    /// <returns>An async sequence of <see cref="AgentRunResponseUpdate" /> items.</returns>
+    /// <returns>An async sequence of <see cref="AgentResponseUpdate" /> items.</returns>
     /// <exception cref="InvalidOperationException">
     ///     Thrown when <see cref="ChatClientAgent" /> is not configured.
     /// </exception>
-    IAsyncEnumerable<AgentRunResponseUpdate> RunStreamingAsync(
+    IAsyncEnumerable<AgentResponseUpdate> RunStreamingAsync(
         string message,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default);
 
@@ -332,16 +325,16 @@ public interface IAgent
     ///     Executes the agent in streaming mode with a single structured <see cref="ChatMessage" />.
     /// </summary>
     /// <param name="message">The structured message to process.</param>
-    /// <param name="thread">Optional existing thread context.</param>
+    /// <param name="session">Optional existing session; if null the underlying agent may start a new context.</param>
     /// <param name="options">Optional run overrides; if null <see cref="AgentRunOptions" /> is used.</param>
     /// <param name="cancellationToken">Token to observe cancellation.</param>
-    /// <returns>An async sequence of <see cref="AgentRunResponseUpdate" /> items.</returns>
+    /// <returns>An async sequence of <see cref="AgentResponseUpdate" /> items.</returns>
     /// <exception cref="InvalidOperationException">
     ///     Thrown when <see cref="ChatClientAgent" /> is not configured.
     /// </exception>
-    IAsyncEnumerable<AgentRunResponseUpdate> RunStreamingAsync(
+    IAsyncEnumerable<AgentResponseUpdate> RunStreamingAsync(
         ChatMessage message,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default);
 
@@ -349,16 +342,16 @@ public interface IAgent
     ///     Executes the agent in streaming mode with a batch of structured messages.
     /// </summary>
     /// <param name="messages">Ordered collection of messages to append and process.</param>
-    /// <param name="thread">Optional existing thread context.</param>
+    /// <param name="session">Optional existing session; if null the underlying agent may start a new context.</param>
     /// <param name="options">Optional run overrides; if null <see cref="AgentRunOptions" /> is used.</param>
     /// <param name="cancellationToken">Token to observe cancellation.</param>
-    /// <returns>An async sequence of <see cref="AgentRunResponseUpdate" /> items.</returns>
+    /// <returns>An async sequence of <see cref="AgentResponseUpdate" /> items.</returns>
     /// <exception cref="InvalidOperationException">
     ///     Thrown when <see cref="ChatClientAgent" /> is not configured.
     /// </exception>
-    IAsyncEnumerable<AgentRunResponseUpdate> RunStreamingAsync(
+    IAsyncEnumerable<AgentResponseUpdate> RunStreamingAsync(
         IEnumerable<ChatMessage> messages,
-        AgentThread? thread = null,
+        AgentSession? session = null,
         AgentRunOptions? options = null,
         CancellationToken cancellationToken = default);
 }

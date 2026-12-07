@@ -34,14 +34,14 @@ public class AgentWorkflow(ILogger<AgentWorkflow>? logger = null) : IAgentWorkfl
     ///     defined by the workflow, allowing for interaction and execution of tasks
     ///     based on the workflow type and configuration.
     /// </summary>
-    public IEnumerable<IAgent> Agents { get; set; }
+    public IEnumerable<IAgent> Agents { get; set; } = [];
 
     /// <summary>
     ///     Gets or sets the handoff sequence among agents in the workflow.
     ///     This property represents a collection of agent groups, where each group defines
     ///     a set of agents involved in a specific handoff stage of the workflow.
     /// </summary>
-    public IEnumerable<IEnumerable<IAgent>> Handoffs { get; set; }
+    public IEnumerable<IEnumerable<IAgent>> Handoffs { get; set; } = [];
 
     /// <summary>
     ///     Gets or sets the type of workflow for an agent.
@@ -65,7 +65,7 @@ public class AgentWorkflow(ILogger<AgentWorkflow>? logger = null) : IAgentWorkfl
     {
         if (Workflow == null || _streamingRun != null) return false;
 
-        _streamingRun = await InProcessExecution.StreamAsync(Workflow!, messages);
+        _streamingRun = await InProcessExecution.RunStreamingAsync(Workflow!, messages);
 
         await _streamingRun.TrySendMessageAsync(new TurnToken(events));
 
@@ -80,8 +80,7 @@ public class AgentWorkflow(ILogger<AgentWorkflow>? logger = null) : IAgentWorkfl
         await foreach (var evt in _streamingRun.WatchStreamAsync().ConfigureAwait(false))
             switch (evt)
             {
-                case AgentRunUpdateEvent updateEvent:
-                    logger?.LogInformation("{EExecutorId}: {EData}", updateEvent.ExecutorId, updateEvent.Data);
+                case AgentResponseUpdateEvent updateEvent:
                     if (includeUpdates)
                         foreach (var message in updateEvent.AsResponse().Messages)
                             yield return message;

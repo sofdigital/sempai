@@ -116,7 +116,7 @@ public class AgentFactory
                 _ => throw new NotSupportedException($"Unsupported provider {effectiveConnector.Provider}")
             };
 
-            agent.Initialize(agentCreationResult.Agent, agentCreationResult.RunOptions);
+            await agent.Initialize(agentCreationResult.Agent, agentCreationResult.RunOptions);
 
             return agent;
         }
@@ -215,7 +215,13 @@ public class AgentFactory
 
         var agentRunOptions = new ChatClientAgentRunOptions(chatOptions);
 
-        var agent = await client.GetAIAgentAsync(aiFoundryAgent.Value.Id, chatOptions);
+        var agent = new ChatClientAgent(
+            client.AsIChatClient(aiFoundryAgent.Value.Id),
+            new ChatClientAgentOptions
+            {
+                Name = configuration.AgentName,
+                ChatOptions = agentRunOptions.ChatOptions
+            });
 
         return new AgentCreationResult(agent, agentRunOptions);
     }
@@ -294,9 +300,13 @@ public class AgentFactory
             Tools = configuration.Tools
         });
 
-        var agent = chatClient.CreateAIAgent(
-            configuration?.Instructions,
-            configuration?.AgentName);
+        var agent = new ChatClientAgent(
+            chatClient.AsIChatClient(),
+            new ChatClientAgentOptions
+            {
+                Name = configuration.AgentName,
+                ChatOptions = agentRunOptions.ChatOptions
+            });
 
         return new AgentCreationResult(agent, agentRunOptions);
     }
@@ -332,14 +342,17 @@ public class AgentFactory
 
         var agentRunOptions = new ChatClientAgentRunOptions(chatOptions);
 
-        var agent = new ChatCompletionsClient(
-                new Uri("https://models.github.ai/inference"),
-                new AzureKeyCredential(connector.ApiKey),
-                new AzureAIInferenceClientOptions())
-            .AsIChatClient(connector.Model)
-            .CreateAIAgent(
-                configuration.Instructions,
-                configuration.AgentName);
+        var chatClient = new ChatCompletionsClient(
+            new Uri("https://models.github.ai/inference"),
+            new AzureKeyCredential(connector.ApiKey),
+            new AzureAIInferenceClientOptions()).AsIChatClient(connector.Model);
+
+        var agent = new ChatClientAgent(chatClient,
+            new ChatClientAgentOptions
+            {
+                Name = configuration.AgentName,
+                ChatOptions = agentRunOptions.ChatOptions
+            });
 
         return new AgentCreationResult(agent, agentRunOptions);
     }
@@ -407,9 +420,13 @@ public class AgentFactory
             Tools = configuration.Tools
         });
 
-        var agent = client.GetChatClient(connector.Model).CreateAIAgent(
-            configuration?.Instructions,
-            configuration?.AgentName);
+        var agent = new ChatClientAgent(
+            client.GetChatClient(connector.Model).AsIChatClient(),
+            new ChatClientAgentOptions
+            {
+                Name = configuration.AgentName,
+                ChatOptions = agentRunOptions.ChatOptions
+            });
 
         return new AgentCreationResult(agent, agentRunOptions);
     }
@@ -450,9 +467,13 @@ public class AgentFactory
             Tools = configuration.Tools
         });
 
-        var agent = client.GetChatClient(connector.Model).CreateAIAgent(
-            configuration?.Instructions,
-            configuration?.AgentName);
+        var agent = new ChatClientAgent(
+            client.GetChatClient(connector.Model).AsIChatClient(),
+            new ChatClientAgentOptions
+            {
+                Name = configuration.AgentName,
+                ChatOptions = agentRunOptions.ChatOptions
+            });
 
         return new AgentCreationResult(agent, agentRunOptions);
     }
@@ -487,11 +508,11 @@ public class AgentFactory
 
         var agentRunOptions = new ChatClientAgentRunOptions(chatOptions);
 
-        var agent = client.Completions.CreateAIAgent(new ChatClientAgentOptions
+        var agent = client.Completions.AsAIAgent(new ChatClientAgentOptions
         {
             ChatOptions = chatOptions
         });
-
+        
         return new AgentCreationResult(agent, agentRunOptions);
     }
 
@@ -542,10 +563,14 @@ public class AgentFactory
             Tools = configuration.Tools
         });
 
-        var agent = client.GetChatClient(connector.Model).CreateAIAgent(
-            configuration?.Instructions,
-            configuration?.AgentName);
-
+        var agent = new ChatClientAgent(
+            client.GetChatClient(connector.Model).AsIChatClient(),
+            new ChatClientAgentOptions
+            {
+                Name = configuration.AgentName,
+                ChatOptions = agentRunOptions.ChatOptions
+            });
+        
         return new AgentCreationResult(agent, agentRunOptions);
     }
 
@@ -581,9 +606,13 @@ public class AgentFactory
             Tools = configuration.Tools
         });
 
-        var agent = client.GetChatClient(connector.Model).CreateAIAgent(
-            configuration?.Instructions,
-            configuration?.AgentName);
+        var agent = new ChatClientAgent(
+            client.GetChatClient(connector.Model).AsIChatClient(),
+            new ChatClientAgentOptions
+            {
+                Name = configuration.AgentName,
+                ChatOptions = agentRunOptions.ChatOptions
+            });
 
         return new AgentCreationResult(agent, agentRunOptions);
     }
@@ -612,10 +641,29 @@ public class AgentFactory
             Tools = configuration.Tools
         });
 
-        var agent = client.GetChatClient(connector.Model).CreateAIAgent(
-            configuration?.Instructions,
-            configuration?.AgentName);
+        var agent = new ChatClientAgent(
+            client.GetChatClient(connector.Model).AsIChatClient(),
+            new ChatClientAgentOptions
+            {
+                Name = configuration.AgentName,
+                ChatOptions = agentRunOptions.ChatOptions
+            });
 
         return new AgentCreationResult(agent, agentRunOptions);
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
