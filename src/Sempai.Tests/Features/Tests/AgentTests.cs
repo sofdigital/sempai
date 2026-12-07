@@ -75,7 +75,7 @@ public class AgentTests(AgentTestsFixture fixture) : IClassFixture<AgentTestsFix
         ConsoleUtilities.PrintUserMessage(prompt);
 
         var agent = await fixture.AgentFactory.CreateAgent<Agent>(defaultConnector, configuration);
-        agent.AgentThread = agent.GetNewThread();
+        agent.AgentSession = await agent.GetNewSession();
 
         var message = fixture.AgentMessageFactory.CreateTextMessage(prompt);
         var stream = agent!.RunStreamingAsync(message);

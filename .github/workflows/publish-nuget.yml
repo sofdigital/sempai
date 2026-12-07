@@ -47,7 +47,15 @@ jobs:
           echo "PACKAGE_VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Restore
-        run: dotnet restore src/sempai.sln --configfile NuGet.config
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          dotnet nuget update source github \
+            --configfile NuGet.config \
+            --username "$GITHUB_ACTOR" \
+            --password "$GITHUB_TOKEN" \
+            --store-password-in-clear-text
+          dotnet restore src/sempai.sln --configfile NuGet.config
 
       - name: Test
         run: dotnet test src/sempai.sln --configuration Release --no-restore
@@ -64,6 +72,21 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           dotnet nuget push "artifacts/*.nupkg" --source "https://nuget.pkg.github.com/sofdigital/index.json" --api-key "$GITHUB_TOKEN" --skip-duplicate --no-symbols
+
+      - name: Verify NuGet package download
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          dotnet nuget update source github \
+            --configfile NuGet.config \
+            --username "$GITHUB_ACTOR" \
+            --password "$GITHUB_TOKEN" \
+            --store-password-in-clear-text
+
+          rm -rf package-download-check
+          dotnet new console --framework net10.0 --no-restore --output package-download-check
+          dotnet add package-download-check/package-download-check.csproj package Sempai --version "$PACKAGE_VERSION" --no-restore
+          dotnet restore package-download-check/package-download-check.csproj --configfile NuGet.config
 
       - name: Upload packages and symbols
         uses: actions/upload-artifact@v4

@@ -23,7 +23,10 @@ public class AgentWorkflowFactory : IAgentWorkflowFactory
             Agents = agents,
             WorkflowType = AgentWorkflowType.Concurrent,
             Workflow = AgentWorkflowBuilder
-                .BuildConcurrent(agents.Select(x => x.ChatClientAgent).ToList(), aggregator)
+                .BuildConcurrent(agents
+                    .Select(x => x.ChatClientAgent)
+                    .Where(x => x is not null).Cast<AIAgent>()
+                    .ToList(), aggregator)
         };
 
         return agentWorkflow;
@@ -49,9 +52,9 @@ public class AgentWorkflowFactory : IAgentWorkflowFactory
                                    ?? throw new InvalidOperationException("All agents must have a ChatClientAgent.")))
             .ToList();
 
-        Func<IReadOnlyList<AIAgent>, AgentWorkflowBuilder.RoundRobinGroupChatManager> managerFactory =
+        Func<IReadOnlyList<AIAgent>, RoundRobinGroupChatManager> managerFactory =
             customManagerFactory is null
-                ? aiAgents => new AgentWorkflowBuilder.RoundRobinGroupChatManager(aiAgents)
+                ? aiAgents => new RoundRobinGroupChatManager(aiAgents)
                 : _ => customManagerFactory(agents);
 
         var agentWorkflow = new AgentWorkflow
